@@ -17,6 +17,7 @@
 #include "src/gpu/vk/VulkanUtilsPriv.h"
 #include "src/gpu/vk/vulkanmemoryallocator/VulkanMemoryAllocatorPriv.h"
 
+#include <array>
 #include <cstring>
 
 namespace skgpu {
@@ -268,9 +269,23 @@ VkResult VulkanAMDMemoryAllocator::invalidateMemory(const VulkanBackendMemory& m
 }
 
 std::pair<uint64_t, uint64_t> VulkanAMDMemoryAllocator::totalAllocatedAndUsedMemory() const {
-    VmaTotalStatistics stats;
-    vmaCalculateStatistics(fAllocator, &stats);
-    return {stats.total.statistics.blockBytes, stats.total.statistics.allocationBytes};
+    const VkPhysicalDeviceMemoryProperties* physDevMemProps = nullptr;
+    vmaGetMemoryProperties(fAllocator, &physDevMemProps);
+
+    std::array<VmaBudget, VK_MAX_MEMORY_HEAPS> budgets;
+    vmaGetHeapBudgets(fAllocator, budgets.data());
+
+    uint64_t totalAllocMem = 0;
+    uint64_t totalUsedMem = 0;
+    for (uint32_t heapIndex = 0; heapIndex < physDevMemProps->memoryHeapCount; heapIndex++) {
+        totalAllocMem += budgets[heapIndex].statistics.blockBytes;
+        totalUsedMem += budgets[heapIndex].statistics.allocationBytes;
+    }
+
+    if (totalUsedMem > totalAllocMem) {
+        totalUsedMem = totalAllocMem;
+    }
+    return {totalAllocMem, totalUsedMem};
 }
 
 namespace VulkanMemoryAllocators {

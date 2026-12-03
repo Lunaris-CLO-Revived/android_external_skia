@@ -37,7 +37,7 @@ bool VulkanMemory::AllocBufferMemory(VulkanMemoryAllocator* allocator,
     }
 
     if (isProtected == Protected::kYes) {
-        propFlags = propFlags | VulkanMemoryAllocator::kProtected_AllocationPropertyFlag;
+        propFlags |= VulkanMemoryAllocator::kProtected_AllocationPropertyFlag;
     }
 
     VkResult result = allocator->allocateBufferMemory(buffer, usage, propFlags, &memory);
@@ -74,11 +74,12 @@ bool VulkanMemory::AllocImageMemory(VulkanMemoryAllocator* allocator,
     }
 
     if (isProtected == Protected::kYes) {
-        propFlags = propFlags | VulkanMemoryAllocator::kProtected_AllocationPropertyFlag;
+        propFlags |= VulkanMemoryAllocator::kProtected_AllocationPropertyFlag;
     }
 
     if (useLazyAllocation) {
-        propFlags = propFlags | VulkanMemoryAllocator::kLazyAllocation_AllocationPropertyFlag;
+        propFlags |= VulkanMemoryAllocator::kLazyAllocation_AllocationPropertyFlag;
+        propFlags |= VulkanMemoryAllocator::kDedicatedAllocation_AllocationPropertyFlag;
     }
 
     VkResult result = allocator->allocateImageMemory(image, propFlags, &memory);
