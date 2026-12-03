@@ -311,7 +311,7 @@ sk_sp<VulkanMemoryAllocator> Make(const skgpu::VulkanBackendContext& backendCont
     // not too expensive and this cost is only paid once during initialization.
     uint32_t physDevVersion = 0;
     sk_sp<const skgpu::VulkanInterface> interface =
-            skgpu::MakeInterface(backendContext, extensions, &physDevVersion, nullptr);
+            skgpu::MakeInterface(backendContext, extensions, nullptr, &physDevVersion);
     if (!interface) {
         return nullptr;
     }
