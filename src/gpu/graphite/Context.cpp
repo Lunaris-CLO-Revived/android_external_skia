@@ -40,6 +40,7 @@
 #include "include/private/base/SkTo.h"
 #include "src/base/SkEnumBitMask.h"
 #include "src/base/SkRectMemcpy.h"
+#include "src/base/SkSafeMath.h"
 #include "src/capture/SkCapture.h"
 #include "src/capture/SkCaptureManager.h"
 #include "src/core/SkAutoPixmapStorage.h"
@@ -750,9 +751,14 @@ Context::PixelTransferResult Context::transferPixels(Recorder* recorder,
         return {};
     }
 
+    SkSafeMath safe;
     int bpp = TextureFormatBytesPerBlock(format);
-    size_t rowBytes = caps->getAlignedTextureDataRowBytes(bpp * srcRect.width());
-    size_t size = SkAlignTo(rowBytes * srcRect.height(), caps->requiredTransferBufferAlignment());
+    size_t rowBytes = caps->getAlignedTextureDataRowBytes(safe.mul(bpp, srcRect.width()), bpp);
+    size_t size = safe.alignUp(safe.mul(rowBytes, srcRect.height()),
+                               caps->requiredTransferBufferAlignment());
+    if (!safe.ok() || rowBytes == 0 || size == 0) {
+        return {};
+    }
     sk_sp<Buffer> buffer = fResourceProvider->findOrCreateNonShareableBuffer(
             size, BufferType::kXferGpuToCpu, AccessPattern::kHostVisible, "TransferToCpu");
     if (!buffer) {

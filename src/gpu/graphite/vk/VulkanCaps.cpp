@@ -141,6 +141,9 @@ void VulkanCaps::init(const ContextOptions& contextOptions,
     fRequiredStorageBufferAlignment = deviceLimits.minStorageBufferOffsetAlignment;
     fRequiredTransferBufferAlignment = 4;
 
+    fTextureDataRowBytesAlignment =
+            std::max<size_t>(4, deviceLimits.optimalBufferCopyRowPitchAlignment);
+
     fMaxVaryings = std::min(deviceLimits.maxVertexOutputComponents,
                             deviceLimits.maxFragmentInputComponents) / 4;
 

@@ -74,7 +74,7 @@ std::tuple<void* /*mappedPtr*/, BindBufferInfo> UploadBufferManager::makeBindInf
     }
 
     // Try to reuse an already-allocated buffer.
-    fReusedBufferOffset = SkAlignTo(fReusedBufferOffset, requiredAlignment32);
+    fReusedBufferOffset = SkAlignNonPow2(fReusedBufferOffset, requiredAlignment32);
     if (fReusedBuffer && requiredBytes32 > fReusedBuffer->size() - fReusedBufferOffset) {
         fUsedBuffers.push_back(std::move(fReusedBuffer));
     }
