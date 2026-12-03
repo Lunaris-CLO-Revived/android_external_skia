@@ -76,8 +76,8 @@ public:
 
 private:
     SkVector             fTranslate;
-    SkAutoPixmapStorage* fPixels;
     SkAutoPixmapStorage  fPixelsStorage;
+    SkAutoPixmapStorage* fPixels;
     skcpu::Draw          fDraw;
     SkRasterClip         fRasterClip;
 

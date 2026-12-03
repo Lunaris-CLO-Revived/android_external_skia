@@ -52,6 +52,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <new>
 #include <tuple>
 #include <utility>
@@ -704,6 +705,10 @@ GrOp::CombineResult AtlasTextOp::onCombineIfPossible(GrOp* t, SkArenaAlloc*, con
             // This ensures all merged bitmap color text ops have a constant color
             return CombineResult::kCannotCombine;
         }
+    }
+
+    if (std::numeric_limits<int>::max() - fNumGlyphs < that->fNumGlyphs) {
+        return CombineResult::kCannotCombine;
     }
 
     fNumGlyphs += that->fNumGlyphs;
