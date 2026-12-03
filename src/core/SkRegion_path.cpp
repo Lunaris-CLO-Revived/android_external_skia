@@ -363,26 +363,33 @@ bool SkRegion::setPath(const SkPath& path, const SkRegion& clip) {
     // SkScan::FillPath has limits on the coordinate range of the clipping SkRegion. If it's too
     // big, tile the clip bounds and union the pieces back together.
     if (SkScan::PathRequiresTiling(clipBounds)) {
-        static constexpr int kTileSize = 32767 >> 1; // Limit so coords can fit into SkFixed (16.16)
+        static constexpr int kTileSize = 32767 >> 1;
+        static constexpr int kTileLimit = 1000;
         const SkIRect pathBounds = path.getBounds().roundOut();
 
         this->setEmpty();
 
-        // Note: With large integers some intermediate calculations can overflow, but the
-        // end results will still be in integer range. Using int64_t for the intermediate
-        // values will handle this situation.
-        for (int64_t top = clipBounds.fTop; top < clipBounds.fBottom; top += kTileSize) {
-            int64_t bot = std::min(top + kTileSize, (int64_t)clipBounds.fBottom);
-            for (int64_t left = clipBounds.fLeft; left < clipBounds.fRight; left += kTileSize) {
-                int64_t right = std::min(left + kTileSize, (int64_t)clipBounds.fRight);
+        SkIRect intersection;
+        if (!intersection.intersect(pathBounds, clipBounds)) {
+            return false;
+        }
+
+        int64_t width = static_cast<int64_t>(intersection.fRight) - intersection.fLeft;
+        int64_t height = static_cast<int64_t>(intersection.fBottom) - intersection.fTop;
+        int64_t tilesX = (width + kTileSize - 1) / kTileSize;
+        int64_t tilesY = (height + kTileSize - 1) / kTileSize;
+        if (tilesX * tilesY > kTileLimit) {
+            return false;
+        }
+
+        for (int64_t top = intersection.fTop; top < intersection.fBottom; top += kTileSize) {
+            int64_t bot = std::min(top + kTileSize, (int64_t)intersection.fBottom);
+            for (int64_t left = intersection.fLeft; left < intersection.fRight; left += kTileSize) {
+                int64_t right = std::min(left + kTileSize, (int64_t)intersection.fRight);
 
                 SkIRect tileClipBounds = {(int)left, (int)top, (int)right, (int)bot};
-                if (!SkIRect::Intersects(pathBounds, tileClipBounds)) {
-                    continue;
-                }
+                SkASSERT(SkIRect::Intersects(pathBounds, tileClipBounds));
 
-                // Shift coordinates so the top left is (0,0) during scan conversion and then
-                // translate the SkRegion afterwards.
                 tileClipBounds.offset(-left, -top);
                 SkASSERT(!SkScan::PathRequiresTiling(tileClipBounds));
                 SkRegion tile;
@@ -395,8 +402,6 @@ bool SkRegion::setPath(const SkPath& path, const SkRegion& clip) {
                 }
             }
         }
-        // During tiling we only applied the bounds of the tile, now that we have a full SkRegion,
-        // apply the original clip.
         return this->op(clip, kIntersect_Op);
     }
 

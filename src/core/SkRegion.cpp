@@ -658,14 +658,16 @@ void SkRegion::translate(int dx, int dy, SkRegion* dst) const {
 
 bool SkRegion::setRects(const SkIRect rects[], int count) {
     if (0 == count) {
-        this->setEmpty();
-    } else {
-        this->setRect(rects[0]);
-        for (int i = 1; i < count; i++) {
-            this->op(rects[i], kUnion_Op);
-        }
+        return this->setEmpty();
     }
-    return !this->isEmpty();
+    if (1 == count) {
+        return this->setRect(rects[0]);
+    }
+    int mid = count / 2;
+    SkRegion left, right;
+    left.setRects(rects, mid);
+    right.setRects(rects + mid, count - mid);
+    return this->op(left, right, kUnion_Op);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -776,9 +778,9 @@ struct spanRec {
 };
 
 static int distance_to_sentinel(const SkRegionPriv::RunType* runs) {
-    const SkRegionPriv::RunType* ptr = runs;
-    while (*ptr != SkRegion_kRunTypeSentinel) { ptr += 2; }
-    return ptr - runs;
+    int intervals = runs[-1];
+    SkASSERT_RELEASE(runs[intervals * 2] == SkRegion_kRunTypeSentinel);
+    return intervals * 2;
 }
 
 static int operate_on_span(const SkRegionPriv::RunType a_runs[],
